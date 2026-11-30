@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f6f54">
+<title>成本利润 · Costes</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#f3f5f4; --card:#fff; --ink:#1c2621; --muted:#66746c; --line:#dfe6e2;
+  --pri:#1f6f54; --pri-ink:#fff; --pri-soft:#e3f1eb;
+  --ok:#1e8a4c; --ok-soft:#e3f4ea; --warn:#a86400; --warn-soft:#fdf1dc;
+  --bad:#c0392b; --bad-soft:#fbe5e2; --radius:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121614; --card:#1b211e; --ink:#e4ebe7; --muted:#97a69e; --line:#2c3531;
+    --pri:#3fa37f; --pri-ink:#0d1411; --pri-soft:#1f3229;
+    --ok:#4cc382; --ok-soft:#173022; --warn:#e0a03a; --warn-soft:#33270f;
+    --bad:#ef7366; --bad-soft:#3a1b18;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC","Segoe UI",sans-serif;font-size:15px;line-height:1.45}
+header.top{background:var(--pri);color:var(--pri-ink);position:sticky;top:0;z-index:20;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+header.top .bar{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
+header.top h1{font-size:18px;margin:0;font-weight:700}
+header.top a{color:inherit;opacity:.85;font-size:13px;margin-left:auto;text-decoration:none}
+nav.tabs{max-width:1100px;margin:0 auto;display:flex;gap:2px;overflow-x:auto;padding:0 10px;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs a{color:inherit;opacity:.78;text-decoration:none;padding:9px 12px;white-space:nowrap;border-bottom:3px solid transparent;font-size:14px;cursor:pointer}
+nav.tabs a.on{opacity:1;border-bottom-color:currentColor;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h2{font-size:18px;margin:4px 0 12px}
+h3{font-size:15px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.grow{flex:1}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.right{text-align:right}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat.ok{background:var(--ok-soft);border-color:transparent}.stat.ok .v{color:var(--ok)}
+.stat.bad{background:var(--bad-soft);border-color:transparent}.stat.bad .v{color:var(--bad)}
+.stat.warn{background:var(--warn-soft);border-color:transparent}.stat.warn .v{color:var(--warn)}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:var(--pri)}
+button.pri,.btn.pri{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+button.danger{color:var(--bad)}
+button.sm{padding:3px 8px;font-size:13px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pri);outline-offset:-1px}
+input[type=number]{width:100px}
+textarea{width:100%;min-height:120px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
+label.f input,label.f select{color:var(--ink);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.tbl th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+.tbl tr.click{cursor:pointer}.tbl tr.click:hover td{background:var(--pri-soft)}
+.scroll-x{overflow-x:auto}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.bad{background:var(--bad-soft);color:var(--bad)}.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--pri);color:var(--pri-ink)}
+.list-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.list-item:last-child{border-bottom:0}
+.list-item:hover .nm{color:var(--pri)}
+.nm{font-weight:600}
+.empty{padding:24px;text-align:center;color:var(--muted)}
+.hint{background:var(--pri-soft);border-radius:8px;padding:10px 12px;font-size:13px}
+.hint.warn{background:var(--warn-soft)}
+.line-row{display:grid;grid-template-columns:minmax(140px,2fr) 90px 80px minmax(70px,1fr) 34px;gap:6px;align-items:center;margin-bottom:6px}
+.line-row .num{font-size:14px}
+@media (max-width:560px){.line-row{grid-template-columns:1fr 80px 70px;}.line-row .num{grid-column:1/3;text-align:left}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;z-index:50;overflow:auto}
+.modal.hidden{display:none}
+.modal-box{background:var(--card);border-radius:12px;max-width:640px;width:100%;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;z-index:60;font-size:14px}
+.toast.hidden{display:none}
+.bm{display:inline-block;padding:8px 14px;border-radius:8px;background:var(--warn);color:#fff;font-weight:700;text-decoration:none;cursor:grab}
+.cand{display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;cursor:pointer}
+.cand:hover{border-color:var(--pri)}
+.cand b{font-variant-numeric:tabular-nums;min-width:70px}
+.cand span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-m{height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:60px}
+.bar-m i{display:block;height:100%;background:var(--ok)}
+a{color:var(--pri)}
+code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:13px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar"><h1>💰 成本利润 · Costes</h1><a href="../admin.html">← 管理后台</a></div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main id="app"></main>
+<div id="modal" class="modal hidden"><div class="modal-box" id="modal-box"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+/* =====================================================================
+   Makro 页面价格提取器。
+   同一个函数有两个用处：
+   1) 做成「书签」：在 makro.es 的商品页面点一下，读取当前页面（已登录、已显示价格）
+   2) 在收银电脑的本地服务器上，读取服务器抓回来的 HTML
+   这个函数不能引用外面的任何变量（它会被原样复制进书签）。
+   ===================================================================== */
+function makroExtract(doc, url) {
+  var o = { url: String(url || '').split('#')[0], name: '', prices: [], sel: '' };
+  function num(v) {
+    v = String(v == null ? '' : v).replace(/[^\d,.]/g, '');
+    if (!v) return null;
+    if (v.indexOf(',') > -1) v = v.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, '');
+    var n = parseFloat(v);
+    return isFinite(n) && n > 0 && n < 100000 ? Math.round(n * 10000) / 10000 : null;
+  }
+  function clean(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+  function add(v, src, ctx) {
+    v = num(v);
+    if (v == null) return;
+    ctx = clean(ctx).slice(0, 120);
+    for (var i = 0; i < o.prices.length; i++) if (o.prices[i].v === v && o.prices[i].src === src) return;
+    if (o.prices.length < 25) o.prices.push({ v: v, src: src, ctx: ctx });
+  }
+  try { o.sel = clean(doc.getSelection ? doc.getSelection().toString() : '').slice(0, 300); } catch (e) {}
+  var lds = doc.querySelectorAll('script[type="application/ld+json"]');
+  for (var i = 0; i < lds.length; i++) {
+    try {
+      var j = JSON.parse(lds[i].textContent);
+      var arr = [].concat(j);
+      for (var a = 0; a < arr.length; a++) if (arr[a] && arr[a]['@graph']) arr = arr.concat(arr[a]['@graph']);
+      arr.forEach(function (x) {
+        if (!x || !/Product/i.test([].concat(x['@type']).join(' '))) return;
+        if (!o.name && x.name) o.name = clean(x.name);
+        [].concat(x.offers || []).forEach(function (f) {
+          if (!f) return;
+          add(f.price, 'ld', 'schema.org ' + (f.priceCurrency || ''));
+          add(f.lowPrice, 'ld', 'schema.org lowPrice');
+          [].concat(f.priceSpecification || []).forEach(function (p) { if (p) add(p.price, 'ld', 'priceSpecification ' + (p.valueAddedTaxIncluded === false ? 'sin IVA' : p.valueAddedTaxIncluded ? 'con IVA' : '')); });
+        });
+      });
+    } catch (e) {}
+  }
+  ['product:price:amount', 'og:price:amount', 'price'].forEach(function (k) {
+    var m = doc.querySelector('meta[property="' + k + '"],meta[name="' + k + '"],meta[itemprop="' + k + '"]');
+    if (m) add(m.getAttribute('content'), 'meta', k);
+  });
+  var ip = doc.querySelectorAll('[itemprop="price"]');
+  for (i = 0; i < ip.length; i++) add(ip[i].getAttribute('content') || ip[i].textContent, 'meta', 'itemprop=price');
+  var body = doc.body;
+  if (body && doc.createTreeWalker) {
+    var re = /(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2})\s*€|€\s*(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2})/g;
+    var w = doc.createTreeWalker(body, 4, null, false), n, seen = 0;
+    while ((n = w.nextNode()) && seen < 400) {
+      var tx = n.nodeValue;
+      if (!tx || tx.indexOf('€') < 0) {
+        if (!tx || !/\d/.test(tx) || !n.parentNode || !n.parentNode.parentNode) continue;
+        var pt = clean(n.parentNode.parentNode.textContent);
+        if (pt.length > 40 || pt.indexOf('€') < 0) continue;
+        tx = pt;
+      }
+      var p = n.parentNode, tag = p && p.nodeName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') continue;
+      seen++;
+      var ctxEl = p, hop = 0;
+      while (ctxEl.parentNode && ctxEl.parentNode.nodeType === 1 && clean(ctxEl.textContent).length < 14 && clean(ctxEl.parentNode.textContent).length < 60 && hop < 3) { ctxEl = ctxEl.parentNode; hop++; }
+      var nx = ctxEl.nextElementSibling;
+      var ctx = clean(ctxEl.textContent) + (nx ? ' | ' + clean(nx.textContent).slice(0, 40) : '');
+      var m2; re.lastIndex = 0;
+      while ((m2 = re.exec(tx))) add(m2[1] || m2[2], 'page', ctx);
+    }
+  }
+  if (!o.name) {
+    var og = doc.querySelector('meta[property="og:title"]'), h1 = doc.querySelector('h1');
+    o.name = clean((h1 && h1.textContent) || (og && og.getAttribute('content')) || doc.title || '');
+  }
+  o.name = o.name.slice(0, 160);
+  return o;
+}
+</script>
+
+<script>
+(function () {
+'use strict';
+
+/* ------------------------------------------------------------------ 数据 */
+var KEY = 'platet-costes-v1';
+var UNITS = { kg: ['g', 1000], g: ['g', 1], l: ['ml', 1000], cl: ['ml', 10], ml: ['ml', 1], ud: ['ud', 1] };
+var UNIT_LABEL = { kg: 'kg', g: 'g', l: 'L', cl: 'cl', ml: 'ml', ud: '个/ud' };
+var DEFAULT = {
+  settings: { ivaVenta: 10, conIva: false, margin: 70, mult: 3.5, round: 0.1, warnMargin: 60 },
+  cups: [
+    { name: '小杯 Chupito', ml: 30 },
+    { name: '标准 Copa', ml: 40 },
+    { name: '大杯 Cubata', ml: 50 },
+    { name: '双份 Doble', ml: 70 }
+  ],
+  items: [
+    { id: 'i1', name: '例: Ron Bacardí Carta Blanca 1L', price: 11.9, iva: 21, qty: 1, unit: 'l', url: '', updated: '' },
+    { id: 'i2', name: '例: Coca-Cola lata 33cl (24 ud)', price: 14.4, iva: 10, qty: 24, unit: 'ud', url: '', updated: '' },
+    { id: 'i3', name: '例: Patatas congeladas 2,5 kg', price: 5.6, iva: 10, qty: 2.5, unit: 'kg', url: '', updated: '' },
+    { id: 'i4', name: '例: Pechuga de pollo 1 kg', price: 6.95, iva: 10, qty: 1, unit: 'kg', url: '', updated: '' }
+  ],
+  recipes: [
+    { id: 'r1', name: '例: Pollo con patatas', portions: 4, extra: 0.15, mode: 'margin', margin: 70, mult: 3.5, price: 9,
+      lines: [{ item: 'i4', qty: 800, unit: 'g' }, { item: 'i3', qty: 600, unit: 'g' }] }
+  ],
+  drinks: [
+    { id: 'd1', name: '例: Cubata de ron', item: 'i1', cupMl: 50, merma: 3, extra: 0.6, extraItem: 'i2', extraOther: 0.15, mode: 'price', margin: 80, mult: 4, price: 6 }
+  ]
+};
+var S = load();
+var view = { tab: 'sum', edit: null };
+
+function load() {
+  try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.items) return fix(s); } catch (e) {}
+  return fix(JSON.parse(JSON.stringify(DEFAULT)));
+}
+function fix(s) {
+  s.settings = Object.assign({}, DEFAULT.settings, s.settings || {});
+  s.cups = s.cups || DEFAULT.cups.slice();
+  s.items = s.items || []; s.recipes = s.recipes || []; s.drinks = s.drinks || [];
+  return s;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('⚠️ 保存失败（浏览器存储不可用）'); } }
+function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function item(id) { return S.items.filter(function (x) { return x.id === id; })[0]; }
+
+/* ------------------------------------------------------------------ 计算 */
+function n(v) { v = parseFloat(String(v).replace(',', '.')); return isFinite(v) ? v : 0; }
+function money(v, d) { return isFinite(v) ? v.toLocaleString('es-ES', { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d }) + ' €' : '—'; }
+function pct(v) { return isFinite(v) ? Math.round(v * 1000) / 10 + '%' : '—'; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+// 进货：每个基本单位（g / ml / 个）的成本，按设置决定含不含 IVA
+function itemCost(it) {
+  if (!it) return NaN;
+  var u = UNITS[it.unit] || UNITS.ud;
+  var base = n(it.qty) * u[1];
+  if (!base) return NaN;
+  var price = n(it.price) * (S.settings.conIva ? 1 + n(it.iva) / 100 : 1);
+  return price / base;
+}
+function baseOf(unit) { return (UNITS[unit] || UNITS.ud)[0]; }
+function lineCost(l) {
+  var it = item(l.item);
+  if (!it) return NaN;
+  var u = UNITS[l.unit] || UNITS[it.unit];
+  if (u[0] !== baseOf(it.unit)) return NaN;
+  return itemCost(it) * n(l.qty) * u[1];
+}
+// 根据成本和定价方式算出售价（含 IVA）和利润
+function pricing(cost, obj) {
+  var iva = n(S.settings.ivaVenta) / 100, r = n(S.settings.round) || 0.01, pvp;
+  if (obj.mode === 'price') pvp = n(obj.price);
+  else {
+    var net = obj.mode === 'mult' ? cost * n(obj.mult) : cost / (1 - Math.min(n(obj.margin), 99) / 100);
+    pvp = Math.ceil(net * (1 + iva) / r - 1e-9) * r;
+  }
+  var netP = pvp / (1 + iva), profit = netP - cost;
+  return { pvp: pvp, net: netP, ivaAmt: pvp - netP, profit: profit, margin: netP ? profit / netP : NaN, foodCost: netP ? cost / netP : NaN, markup: cost ? profit / cost : NaN };
+}
+function recipeCalc(r) {
+  var total = 0, bad = false;
+  r.lines.forEach(function (l) { var c = lineCost(l); if (isFinite(c)) total += c; else bad = true; });
+  var portions = Math.max(n(r.portions), 0.0001);
+  var cost = total / portions + n(r.extra);
+  return Object.assign({ total: total, cost: cost, bad: bad }, pricing(cost, r));
+}
+function drinkCalc(d, cupMl) {
+  var it = item(d.item);
+  var ml = cupMl || n(d.cupMl);
+  var perMl = itemCost(it);
+  var bottleMl = it ? n(it.qty) * (UNITS[it.unit] || UNITS.ml)[1] : 0;
+  var merma = Math.min(n(d.merma), 90) / 100;
+  var usable = bottleMl * (1 - merma);
+  var servings = ml ? usable / ml : 0;
+  var extra = n(d.extra);
+  if (d.extraItem) { var ex = item(d.extraItem); extra = (ex && baseOf(ex.unit) === 'ud' ? itemCost(ex) : 0) + n(d.extraOther); }
+  var liquor = perMl * ml / (1 - merma);
+  var cost = liquor + extra;
+  var p = pricing(cost, d);
+  var bad = !it || baseOf(it.unit) !== 'ml';
+  return Object.assign({ ml: ml, bottleMl: bottleMl, servings: servings, liquor: liquor, extra: extra, cost: cost, bad: bad, perBottle: p.profit * Math.floor(servings + 1e-9) }, p);
+}
+function marginPill(m) {
+  var w = n(S.settings.warnMargin) / 100;
+  var cls = !isFinite(m) ? 'warn' : m < 0 ? 'bad' : m < w ? 'warn' : 'ok';
+  return '<span class="pill ' + cls + '">' + pct(m) + '</span>';
+}
+
+/* ------------------------------------------------------------------ 界面 */
+var TABS = [['sum', '📊 总览'], ['items', '🛒 进货价'], ['recipes', '🍽️ 菜品分份'], ['drinks', '🍸 酒水按杯'], ['makro', '🏷️ Makro 抓价'], ['set', '⚙️ 设置']];
+var $app = document.getElementById('app');
+var rendering = false;
+function render() {
+  if (rendering) return;
+  rendering = true;
+  try {
+    // guardar primero lo que se está escribiendo (el «change» salta al quitar el foco)
+    var ae = document.activeElement;
+    if (ae && ae !== document.body && $app.contains(ae)) ae.blur();
+    draw();
+  } finally { rendering = false; }
+}
+function draw() {
+  document.getElementById('tabs').innerHTML = TABS.map(function (t) {
+    return '<a data-tab="' + t[0] + '" class="' + (view.tab === t[0] ? 'on' : '') + '">' + t[1] + '</a>';
+  }).join('');
+  var f = { sum: vSum, items: vItems, recipes: vRecipes, drinks: vDrinks, makro: vMakro, set: vSet }[view.tab] || vSum;
+  $app.innerHTML = f();
+}
+function go(tab, edit) { view.tab = tab; view.edit = edit || null; render(); window.scrollTo(0, 0); }
+
+function modeBox(o, calc, cost) {
+  var s = S.settings;
+  return '<div class="card"><h3>定价方式</h3>' +
+    '<div class="seg" style="margin-bottom:10px">' +
+    [['margin', '按利润率'], ['mult', '按成本倍数'], ['price', '我自己定售价']].map(function (m) {
+      return '<button data-f="mode" data-v="' + m[0] + '" class="' + (o.mode === m[0] ? 'on' : '') + '">' + m[1] + '</button>';
+    }).join('') + '</div><div class="row">' +
+    (o.mode === 'margin' ? '<label class="f">目标利润率 %（占不含税售价）<input type="number" step="1" data-f="margin" value="' + esc(o.margin) + '"></label>' : '') +
+    (o.mode === 'mult' ? '<label class="f">售价 = 成本 ×<input type="number" step="0.1" data-f="mult" value="' + esc(o.mult) + '"></label>' : '') +
+    (o.mode === 'price' ? '<label class="f">售价 € （含 ' + s.ivaVenta + '% IVA）<input type="number" step="0.05" data-f="price" value="' + esc(o.price) + '"></label>' : '') +
+    '</div>' +
+    (o.mode !== 'price' ? '<p class="muted small">建议售价已按 ' + money(n(s.round)) + ' 向上取整（设置里可改）。</p>' : '') +
+    '</div>';
+}
+function resultStats(c, unitLabel) {
+  return '<div class="stats">' +
+    '<div class="stat"><div class="k">每' + unitLabel + '成本</div><div class="v">' + money(c.cost) + '</div></div>' +
+    '<div class="stat"><div class="k">' + (view.editObj && view.editObj.mode === 'price' ? '售价（含IVA）' : '建议售价（含IVA）') + '</div><div class="v">' + money(c.pvp) + '</div></div>' +
+    '<div class="stat ' + (c.profit < 0 ? 'bad' : 'ok') + '"><div class="k">每' + unitLabel + '利润（不含IVA）</div><div class="v">' + money(c.profit) + '</div></div>' +
+    '<div class="stat ' + (c.margin < 0 ? 'bad' : c.margin < n(S.settings.warnMargin) / 100 ? 'warn' : 'ok') + '"><div class="k">利润率</div><div class="v">' + pct(c.margin) + '</div></div>' +
+    '</div><p class="muted small">不含税售价 ' + money(c.net) + ' · IVA ' + money(c.ivaAmt) + ' · 成本占比 ' + pct(c.foodCost) + ' · 加价率 ' + pct(c.markup) + '</p>';
+}
+
+/* ---------- 总览 */
+function vSum() {
+  var rows = [];
+  S.recipes.forEach(function (r) { var c = recipeCalc(r); rows.push({ kind: '🍽️', tab: 'recipes', id: r.id, name: r.name, c: c, sub: r.portions + ' 份' }); });
+  S.drinks.forEach(function (d) { var c = drinkCalc(d); rows.push({ kind: '🍸', tab: 'drinks', id: d.id, name: d.name, c: c, sub: d.cupMl + ' ml · 一瓶 ' + Math.floor(c.servings + 1e-9) + ' 杯' }); });
+  rows.sort(function (a, b) { return (a.c.margin || 0) - (b.c.margin || 0); });
+  var low = rows.filter(function (r) { return !(r.c.margin >= n(S.settings.warnMargin) / 100); }).length;
+  return '<div class="card"><div class="row between"><h2>所有菜品和酒水</h2><div class="row"><button data-act="csv">⬇️ 导出 Excel(CSV)</button></div></div>' +
+    (low ? '<p class="hint warn">⚠️ 有 ' + low + ' 项利润率低于 ' + S.settings.warnMargin + '%（排在最上面）。</p>' : '') +
+    (rows.length ? '<div class="scroll-x"><table class="tbl"><tr><th></th><th>名称</th><th class="num">成本</th><th class="num">售价</th><th class="num">利润</th><th>利润率</th></tr>' +
+      rows.map(function (r) {
+        return '<tr class="click" data-open="' + r.tab + '" data-id="' + r.id + '"><td>' + r.kind + '</td><td><div class="nm">' + esc(r.name) + '</div><div class="muted small">' + esc(r.sub) + (r.c.bad ? ' · ⚠️ 有原料没设好' : '') + '</div></td>' +
+          '<td class="num">' + money(r.c.cost) + '</td><td class="num">' + money(r.c.pvp) + '</td><td class="num">' + money(r.c.profit) + '</td><td>' + marginPill(r.c.margin) + '</td></tr>';
+      }).join('') + '</table></div>' : '<div class="empty">还没有菜品或酒水。</div>') +
+    '<div class="row" style="margin-top:12px"><button class="pri" data-act="new-recipe">+ 新菜品</button><button class="pri" data-act="new-drink">+ 新酒水</button><button data-act="new-item">+ 新进货</button></div></div>' +
+    '<div class="card small muted">💡 利润都按<b>不含 IVA</b> 的售价计算（IVA 要交给 Hacienda，不是你的钱）。进货价默认也是不含 IVA 的价格，在「设置」里可以改。</div>';
+}
+
+/* ---------- 进货 */
+function vItems() {
+  if (view.edit) return vItemEdit();
+  return '<div class="card"><div class="row between"><h2>进货价（Makro 等）</h2><div class="row"><button class="pri" data-act="new-item">+ 新进货</button></div></div>' +
+    '<p class="muted small">填你买的东西：价格、包装里有多少（多少 kg / L / 个）。菜品和酒水都从这里取成本，改了价格所有计算会自动更新。</p>' +
+    (S.items.length ? '<div class="scroll-x"><table class="tbl"><tr><th>名称</th><th class="num">进价（不含IVA）</th><th class="num">包装</th><th class="num">单位成本</th><th>更新</th></tr>' +
+      S.items.map(function (it) {
+        var c = itemCost(it), b = baseOf(it.unit);
+        var unitC = b === 'g' ? money(c * 1000) + '/kg' : b === 'ml' ? money(c * 1000) + '/L' : money(c) + '/个';
+        return '<tr class="click" data-open="items" data-id="' + it.id + '"><td><div class="nm">' + esc(it.name) + '</div>' + (it.url ? '<div class="muted small">🏷️ Makro</div>' : '') + '</td>' +
+          '<td class="num">' + money(n(it.price)) + '</td><td class="num">' + esc(it.qty) + ' ' + UNIT_LABEL[it.unit] + '</td><td class="num">' + unitC + '</td><td class="muted small">' + esc(it.updated || '') + '</td></tr>';
+      }).join('') + '</table></div>' : '<div class="empty">还没有进货。</div>') + '</div>';
+}
+function vItemEdit() {
+  var it = item(view.edit);
+  if (!it) { view.edit = null; return vItems(); }
+  view.editObj = it;
+  var used = S.recipes.filter(function (r) { return r.lines.some(function (l) { return l.item === it.id; }); }).map(function (r) { return r.name; })
+    .concat(S.drinks.filter(function (d) { return d.item === it.id || d.extraItem === it.id; }).map(function (d) { return d.name; }));
+  var c = itemCost(it), b = baseOf(it.unit);
+  return '<div class="card" data-obj="item"><div class="row between"><h2>编辑进货</h2><button data-act="back">← 返回</button></div>' +
+    '<div class="grid">' +
+    '<label class="f" style="grid-column:1/-1">名称<input data-f="name" value="' + esc(it.name) + '"></label>' +
+    '<label class="f">进价 €（不含 IVA）<input type="number" step="0.01" data-f="price" value="' + esc(it.price) + '"></label>' +
+    '<label class="f">IVA %<select data-f="iva">' + [0, 4, 10, 21].map(function (v) { return '<option ' + (n(it.iva) === v ? 'selected' : '') + '>' + v + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f">包装数量<input type="number" step="0.001" data-f="qty" value="' + esc(it.qty) + '"></label>' +
+    '<label class="f">单位<select data-f="unit">' + Object.keys(UNITS).map(function (u) { return '<option value="' + u + '" ' + (it.unit === u ? 'selected' : '') + '>' + UNIT_LABEL[u] + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f" style="grid-column:1/-1">Makro 商品链接（可选，用来自动更新价格）<input data-f="url" placeholder="https://www.makro.es/..." value="' + esc(it.url) + '"></label>' +
+    '</div>' +
+    '<p class="muted small">含 IVA 价格：' + money(n(it.price) * (1 + n(it.iva) / 100)) + ' · 单位成本：' +
+    (b === 'g' ? money(c * 1000) + '/kg · ' + money(c * 100, 3) + '/100g' : b === 'ml' ? money(c * 1000) + '/L · ' + money(c * 10, 3) + '/cl' : money(c) + '/个') + '</p>' +
+    (it.updated ? '<p class="muted small">最后更新：' + esc(it.updated) + '</p>' : '') +
+    '<div class="row" style="margin-top:10px">' + (it.url ? '<button data-act="mk-one" data-id="' + it.id + '">🔄 从 Makro 更新价格</button><a class="btn" href="' + esc(it.url) + '" target="_blank" rel="noopener">打开 Makro 页面 ↗</a>' : '') +
+    '<button class="danger" data-act="del-item">删除</button></div>' +
+    (used.length ? '<p class="muted small">用在：' + used.map(esc).join('、') + '</p>' : '') + '</div>';
+}
+
+/* ---------- 菜品 */
+function vRecipes() {
+  if (view.edit) return vRecipeEdit();
+  return '<div class="card"><div class="row between"><h2>菜品分份</h2><button class="pri" data-act="new-recipe">+ 新菜品</button></div>' +
+    '<p class="muted small">比如：一袋 2.5 kg 的薯条能做几份，每份成本多少，卖多少钱有多少利润。</p>' +
+    (S.recipes.length ? S.recipes.map(function (r) {
+      var c = recipeCalc(r);
+      return '<div class="list-item" data-open="recipes" data-id="' + r.id + '"><div class="grow"><div class="nm">' + esc(r.name) + '</div><div class="muted small">' + r.portions + ' 份 · 每份成本 ' + money(c.cost) + ' · 售价 ' + money(c.pvp) + ' · 利润 ' + money(c.profit) + '</div></div>' + marginPill(c.margin) + '</div>';
+    }).join('') : '<div class="empty">还没有菜品。</div>') + '</div>';
+}
+function itemOptions(sel, filter) {
+  return '<option value="">— 选进货 —</option>' + S.items.filter(filter || function () { return true; }).map(function (it) {
+    return '<option value="' + it.id + '" ' + (sel === it.id ? 'selected' : '') + '>' + esc(it.name) + '</option>';
+  }).join('');
+}
+function vRecipeEdit() {
+  var r = S.recipes.filter(function (x) { return x.id === view.edit; })[0];
+  if (!r) { view.edit = null; return vRecipes(); }
+  view.editObj = r;
+  var c = recipeCalc(r);
+  return '<div data-obj="recipe"><div class="card"><div class="row between"><h2>菜品</h2><button data-act="back">← 返回</button></div>' +
+    '<div class="grid"><label class="f" style="grid-column:1/-1">名称<input data-f="name" value="' + esc(r.name) + '"></label>' +
+    '<label class="f">能做几份<input type="number" step="1" min="1" data-f="portions" value="' + esc(r.portions) + '"></label>' +
+    '<label class="f">每份其他成本 €（打包盒、面包、调料…）<input type="number" step="0.01" data-f="extra" value="' + esc(r.extra) + '"></label></div></div>' +
+    '<div class="card"><h3>用了哪些原料（全部份数加起来的量）</h3>' +
+    r.lines.map(function (l, i) {
+      var it = item(l.item), lc = lineCost(l);
+      var units = it ? Object.keys(UNITS).filter(function (u) { return UNITS[u][0] === baseOf(it.unit); }) : Object.keys(UNITS);
+      return '<div class="line-row" data-line="' + i + '"><select data-lf="item">' + itemOptions(l.item) + '</select>' +
+        '<input type="number" step="any" data-lf="qty" value="' + esc(l.qty) + '">' +
+        '<select data-lf="unit">' + units.map(function (u) { return '<option value="' + u + '" ' + (l.unit === u ? 'selected' : '') + '>' + UNIT_LABEL[u] + '</option>'; }).join('') + '</select>' +
+        '<span class="num">' + (isFinite(lc) ? money(lc) : '<span class="pill warn">单位不对</span>') + '</span>' +
+        '<button class="sm danger" data-act="del-line" data-i="' + i + '" title="删除">✕</button></div>';
+    }).join('') +
+    '<div class="row" style="margin-top:8px"><button data-act="add-line">+ 加原料</button><button data-act="add-line-whole" title="把整包都用上，比如整袋薯条分成几份">+ 整包原料</button><button data-act="new-item-here">+ 新进货</button></div>' +
+    '<p class="muted small" style="margin-top:8px">原料合计 ' + money(c.total) + ' ÷ ' + r.portions + ' 份 = ' + money(c.total / Math.max(n(r.portions), 0.0001)) + ' + 其他 ' + money(n(r.extra)) + '</p></div>' +
+    modeBox(r, c) +
+    '<div class="card"><h3>结果</h3>' + resultStats(c, '份') +
+    '<p class="small">整批 ' + r.portions + ' 份：成本 ' + money(c.cost * n(r.portions)) + '，卖完利润 <b>' + money(c.profit * n(r.portions)) + '</b></p></div>' +
+    '<div class="row"><button data-act="dup">复制</button><button class="danger" data-act="del-recipe">删除菜品</button></div></div>';
+}
+
+/* ---------- 酒水 */
+function vDrinks() {
+  if (view.edit) return vDrinkEdit();
+  return '<div class="card"><div class="row between"><h2>酒水按杯</h2><button class="pri" data-act="new-drink">+ 新酒水</button></div>' +
+    '<p class="muted small">一瓶酒的进价、多少毫升，你的杯子倒多少毫升 → 一瓶能卖几杯、每杯成本和利润。</p>' +
+    (S.drinks.length ? S.drinks.map(function (d) {
+      var c = drinkCalc(d);
+      return '<div class="list-item" data-open="drinks" data-id="' + d.id + '"><div class="grow"><div class="nm">' + esc(d.name) + '</div><div class="muted small">' + d.cupMl + ' ml/杯 · 一瓶 ' + Math.floor(c.servings + 1e-9) + ' 杯 · 每杯成本 ' + money(c.cost) + ' · 售价 ' + money(c.pvp) + ' · 每瓶利润 ' + money(c.perBottle) + '</div></div>' + marginPill(c.margin) + '</div>';
+    }).join('') : '<div class="empty">还没有酒水。</div>') + '</div>';
+}
+function vDrinkEdit() {
+  var d = S.drinks.filter(function (x) { return x.id === view.edit; })[0];
+  if (!d) { view.edit = null; return vDrinks(); }
+  view.editObj = d;
+  var c = drinkCalc(d), it = item(d.item);
+  var cupsOpts = S.cups.map(function (cu) { return '<button class="sm ' + (n(d.cupMl) === n(cu.ml) ? 'pri' : '') + '" data-act="cup" data-ml="' + cu.ml + '">' + esc(cu.name) + ' ' + cu.ml + 'ml</button>'; }).join(' ');
+  var table = S.cups.map(function (cu) {
+    var x = drinkCalc(d, n(cu.ml));
+    return '<tr><td>' + esc(cu.name) + '</td><td class="num">' + cu.ml + ' ml</td><td class="num">' + Math.floor(x.servings + 1e-9) + '</td><td class="num">' + money(x.cost) + '</td><td class="num">' + money(x.pvp) + '</td><td class="num">' + money(x.profit) + '</td><td>' + marginPill(x.margin) + '</td><td class="num">' + money(x.perBottle) + '</td></tr>';
+  }).join('');
+  return '<div data-obj="drink"><div class="card"><div class="row between"><h2>酒水</h2><button data-act="back">← 返回</button></div>' +
+    '<div class="grid"><label class="f" style="grid-column:1/-1">名称（比如 Cubata de ron / Chupito de whisky）<input data-f="name" value="' + esc(d.name) + '"></label>' +
+    '<label class="f" style="grid-column:1/-1">哪瓶酒（从进货里选，单位要是 L / cl / ml）<select data-f="item">' + itemOptions(d.item, function (x) { return baseOf(x.unit) === 'ml'; }) + '</select></label></div>' +
+    (it ? '<p class="muted small">这瓶：' + money(n(it.price)) + ' · ' + c.bottleMl + ' ml · 每 cl ' + money(itemCost(it) * 10, 3) + ' <a href="#" data-open="items" data-id="' + it.id + '">改进价</a></p>' : '<p class="hint warn">先在「进货价」里加这瓶酒（例如 0,7 L 或 70 cl），然后在这里选。<button class="sm" data-act="new-item-here">+ 新进货</button></p>') +
+    '<div class="grid" style="margin-top:8px"><label class="f">每杯倒多少 ml<input type="number" step="1" data-f="cupMl" value="' + esc(d.cupMl) + '"></label>' +
+    '<label class="f">损耗 %（洒、滴、试酒）<input type="number" step="0.5" data-f="merma" value="' + esc(d.merma) + '"></label>' +
+    '<label class="f">配料（汽水，按个算）<select data-f="extraItem"><option value="">— 不用 —</option>' + S.items.filter(function (x) { return baseOf(x.unit) === 'ud'; }).map(function (x) { return '<option value="' + x.id + '" ' + (d.extraItem === x.id ? 'selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f">' + (d.extraItem ? '另加 €（冰块、柠檬、吸管…）' : '每杯其他成本 €（汽水、冰、柠檬…）') + '<input type="number" step="0.01" data-f="' + (d.extraItem ? 'extraOther' : 'extra') + '" value="' + esc(d.extraItem ? (d.extraOther || 0) : d.extra) + '"></label></div>' +
+    '<div class="row" style="margin-top:8px"><span class="muted small">常用杯子：</span>' + cupsOpts + '</div></div>' +
+    modeBox(d, c) +
+    '<div class="card"><h3>结果</h3>' + (c.bad ? '<p class="hint warn">⚠️ 还没选酒，或那瓶酒的单位不是 L/cl/ml。</p>' : '') +
+    '<div class="stats"><div class="stat"><div class="k">一瓶能倒几杯</div><div class="v">' + (Math.floor(c.servings * 10) / 10) + '</div></div>' +
+    '<div class="stat"><div class="k">酒的成本 / 杯</div><div class="v">' + money(c.liquor) + '</div></div>' +
+    '<div class="stat"><div class="k">配料 / 杯</div><div class="v">' + money(c.extra) + '</div></div>' +
+    '<div class="stat ok"><div class="k">每瓶利润（' + Math.floor(c.servings + 1e-9) + ' 杯）</div><div class="v">' + money(c.perBottle) + '</div></div></div>' +
+    resultStats(c, '杯') + '</div>' +
+    '<div class="card"><h3>不同杯子大小对比（同样的定价方式）</h3><div class="scroll-x"><table class="tbl"><tr><th>杯子</th><th class="num">ml</th><th class="num">杯/瓶</th><th class="num">成本</th><th class="num">售价</th><th class="num">利润/杯</th><th>利润率</th><th class="num">利润/瓶</th></tr>' + table + '</table></div>' +
+    '<p class="muted small">杯子大小在「设置」里改。</p></div>' +
+    '<div class="row"><button data-act="dup">复制</button><button class="danger" data-act="del-drink">删除酒水</button></div></div>';
+}
+
+/* ---------- Makro */
+var mk = { busy: false, server: null, log: [] };
+function bookmarkletHref() {
+  var target = new URL('./', location.href).href;
+  var code = '(function(T){var o=(' + makroExtract.toString() + ')(document,location.href);' +
+    'var u=T+"#mk="+encodeURIComponent(JSON.stringify(o));var w=window.open(u,"platet_costes");if(!w)location.href=u;})(' + JSON.stringify(target) + ')';
+  return 'javascript:' + encodeURIComponent(code.replace(/\n\s*/g, ' '));
+}
+function vMakro() {
+  var withUrl = S.items.filter(function (x) { return x.url; });
+  return '<div class="card"><h2>🏷️ 从 Makro 抓进货价</h2>' +
+    '<p class="small">Makro 网站不允许别的网站直接读取它的页面（浏览器安全限制），而且很多价格要登录 Makro 账号才显示。所以有两种方法：</p></div>' +
+
+    '<div class="card"><h3>方法 1：书签按钮（任何电脑/浏览器都能用，推荐）</h3>' +
+    '<ol class="small"><li>把下面这个橙色按钮<b>拖到浏览器的书签栏</b>（电脑上按 <code>Ctrl+Shift+B</code> 显示书签栏）。</li>' +
+    '<li>打开 makro.es，登录，进入某个商品的页面。</li>' +
+    '<li>点书签栏里的「📥 Makro→成本」。会自动打开这个页面，让你选价格、保存到进货。</li>' +
+    '<li>如果价格读错了：先在 Makro 页面上<b>用鼠标选中正确的价格</b>，再点书签。</li></ol>' +
+    '<p><a class="bm" href="' + esc(bookmarkletHref()) + '" onclick="alert(\'请把这个按钮拖到书签栏，然后在 Makro 商品页面上点它。\');return false;">📥 Makro→成本</a></p>' +
+    '<p class="muted small">手机上不能拖：可以先新建任意书签，再把书签网址改成这个按钮的链接（长按按钮 → 复制链接）。</p></div>' +
+
+    '<div class="card"><h3>方法 2：收银电脑自动更新（Windows 收银 App）</h3>' +
+    '<p class="small">在收银电脑上用 <code>http://localhost:8077/costes/</code> 打开这个页面，就可以直接按 Makro 链接批量更新价格。' +
+    '（需要 Makro 页面不登录也显示价格；读不到时用方法 1。）</p>' +
+    '<p class="small">状态：' + (mk.server === true ? '<span class="pill ok">已连接收银电脑服务器</span>' : mk.server === false ? '<span class="pill warn">现在不是在收银电脑上打开的</span>' : '检测中…') + '</p>' +
+    '<div class="row"><button class="pri" data-act="mk-all" ' + (mk.busy || !withUrl.length ? 'disabled' : '') + '>🔄 更新全部 ' + withUrl.length + ' 个有 Makro 链接的进货</button></div>' +
+    '<div class="row" style="margin-top:10px"><input class="grow" id="mk-url" placeholder="粘贴 Makro 商品链接 https://www.makro.es/..."><button data-act="mk-url">读取</button></div>' +
+    (mk.log.length ? '<div class="small" style="margin-top:10px">' + mk.log.map(function (l) { return '<div>' + l + '</div>'; }).join('') + '</div>' : '') + '</div>' +
+
+    '<div class="card"><h3>方法 3：复制粘贴</h3><p class="small">在 Makro 商品页面按 <code>Ctrl+A</code> 全选、<code>Ctrl+C</code> 复制，粘贴到下面：</p>' +
+    '<textarea id="mk-paste" placeholder="粘贴 Makro 页面的文字…"></textarea><div class="row" style="margin-top:8px"><button data-act="mk-paste">找价格</button></div></div>';
+}
+function checkServer() {
+  fetch('/__platet/makro?ping=1', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { mk.server = !!(j && j.ok); if (view.tab === 'makro') render(); })
+    .catch(function () { mk.server = false; if (view.tab === 'makro') render(); });
+}
+function serverFetch(url) {
+  return fetch('/__platet/makro?url=' + encodeURIComponent(url), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j.ok) throw new Error(j.error || '读取失败');
+    var doc = new DOMParser().parseFromString(j.html, 'text/html');
+    return makroExtract(doc, j.url || url);
+  });
+}
+function bestPrice(o) {
+  // 优先：schema.org / meta；其次页面上写「sin IVA」的价格；否则第一个
+  var ps = o.prices || [];
+  var a = ps.filter(function (p) { return p.src !== 'page'; })[0];
+  var b = ps.filter(function (p) { var c = p.ctx.split(' | ')[0]; return /sin\s*iva|sin\s*impuestos|excl/i.test(c) && !/con\s*iva|iva\s*incl/i.test(c); })[0];
+  return (b || a || ps[0] || {}).v;
+}
+function updateAll(list) {
+  if (mk.server !== true) { toast('请在收银电脑上打开（localhost:8077/costes/），或用书签按钮'); return; }
+  mk.busy = true; mk.log = []; render();
+  var i = 0;
+  (function next() {
+    if (i >= list.length) { mk.busy = false; save(); render(); toast('更新完成'); return; }
+    var it = list[i++];
+    serverFetch(it.url).then(function (o) {
+      var v = bestPrice(o);
+      if (!v) { mk.log.push('⚠️ ' + esc(it.name) + '：页面上没找到价格（可能要登录，用书签按钮）'); return; }
+      var old = n(it.price);
+      it.price = v; it.updated = today() + ' Makro';
+      mk.log.push((Math.abs(v - old) < 0.005 ? '✓ ' : '🔁 ') + esc(it.name) + '：' + money(old) + ' → <b>' + money(v) + '</b>');
+    }).catch(function (e) { mk.log.push('❌ ' + esc(it.name) + '：' + esc(e.message)); })
+      .then(function () { if (view.tab === 'makro') render(); setTimeout(next, 800); });
+  })();
+}
+function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+// 从名称里猜包装：「70 cl」「1L」「6x1,5 L」「2,5 kg」「24 latas」
+function guessPack(name) {
+  var s = String(name || '').toLowerCase().replace(/,/g, '.');
+  var m = s.match(/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(kg|gr?|l|lt|cl|ml)\b/);
+  if (m) return { qty: Math.round(n(m[1]) * n(m[2]) * 1000) / 1000, unit: unitKey(m[3]) };
+  m = s.match(/(\d+(?:\.\d+)?)\s*(kg|gr?|l|lt|litros?|cl|ml)\b/);
+  if (m) return { qty: n(m[1]), unit: unitKey(m[2]) };
+  m = s.match(/(\d+)\s*(ud|uds|unidades|latas?|botell(?:a|in)s?|piezas?)\b/);
+  if (m) return { qty: n(m[1]), unit: 'ud' };
+  return null;
+}
+function unitKey(u) { return /^kg/.test(u) ? 'kg' : /^g/.test(u) ? 'g' : /^cl/.test(u) ? 'cl' : /^ml/.test(u) ? 'ml' : 'l'; }
+
+function importDialog(o) {
+  var pack = guessPack(o.name) || { qty: 1, unit: 'ud' };
+  var match = S.items.filter(function (x) { return x.url && o.url && x.url.split('?')[0] === o.url.split('?')[0]; })[0];
+  var selV = o.sel ? (o.sel.match(/\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2}/) || [])[0] : null;
+  var prices = (o.prices || []).slice();
+  if (selV) prices.unshift({ v: n(selV.replace(/\./g, '').replace(',', '.')), src: 'sel', ctx: '你选中的文字：' + o.sel });
+  var best = selV ? prices[0].v : bestPrice(o);
+  openModal('<h2>📥 Makro 导入</h2>' +
+    '<label class="f">名称<input id="im-name" value="' + esc(o.name) + '"></label>' +
+    (o.url ? '<p class="muted small" style="word-break:break-all">' + esc(o.url) + '</p>' : '') +
+    '<h3 style="margin-top:12px">选价格（点一下；要选<b>不含 IVA</b> 的那个）</h3>' +
+    (prices.length ? prices.map(function (p) {
+      return '<div class="cand" data-act="im-pick" data-v="' + p.v + '"><b>' + money(p.v) + '</b><span>' + esc({ ld: '结构数据', meta: '标签', page: '页面', sel: '选中' }[p.src] || p.src) + ' · ' + esc(p.ctx) + '</span></div>';
+    }).join('') : '<p class="hint warn">没找到价格。可以在 Makro 页面上先选中价格文字再点书签，或者在下面直接输入。</p>') +
+    '<div class="grid" style="margin-top:10px"><label class="f">进价 €（不含IVA）<input type="number" step="0.01" id="im-price" value="' + (best || '') + '"></label>' +
+    '<label class="f">价格含 IVA？<select id="im-inc"><option value="0">不含（sin IVA）</option><option value="1">含（con IVA），帮我扣掉</option></select></label>' +
+    '<label class="f">IVA %<select id="im-iva">' + [10, 21, 4, 0].map(function (v) { return '<option>' + v + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f">包装数量<input type="number" step="0.001" id="im-qty" value="' + pack.qty + '"></label>' +
+    '<label class="f">单位<select id="im-unit">' + Object.keys(UNITS).map(function (u) { return '<option value="' + u + '" ' + (pack.unit === u ? 'selected' : '') + '>' + UNIT_LABEL[u] + '</option>'; }).join('') + '</select></label></div>' +
+    '<label class="f" style="margin-top:10px">保存到<select id="im-target"><option value="">➕ 新的进货</option>' + S.items.map(function (x) { return '<option value="' + x.id + '" ' + (match && match.id === x.id ? 'selected' : '') + '>更新：' + esc(x.name) + '</option>'; }).join('') + '</select></label>' +
+    '<div class="row" style="margin-top:14px"><button class="pri" data-act="im-save">保存</button><button data-act="close">取消</button></div>');
+  document.getElementById('im-iva').value = /ron|whisk|vodka|gin|ginebra|licor|vino|cerveza|brandy|tequila|cava|vermut|alcohol/i.test(o.name) ? '21' : '10';
+  importDialog.o = o;
+}
+function importSave() {
+  var g = function (id) { return document.getElementById(id).value; };
+  var iva = n(g('im-iva')), price = n(g('im-price'));
+  if (!price) { toast('请填价格'); return; }
+  if (g('im-inc') === '1') price = Math.round(price / (1 + iva / 100) * 10000) / 10000;
+  var tid = g('im-target'), it = tid ? item(tid) : null;
+  if (!it) { it = { id: uid('i') }; S.items.push(it); }
+  Object.assign(it, { name: g('im-name') || it.name || 'Makro', price: price, iva: iva, qty: n(g('im-qty')) || 1, unit: g('im-unit'), url: (importDialog.o && importDialog.o.url) || it.url || '', updated: today() + ' Makro' });
+  save(); closeModal(); go('items', it.id); toast('已保存 ✓');
+}
+function parsePasted(text) {
+  var o = { url: '', name: '', prices: [], sel: '' };
+  var lines = String(text).split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
+  o.name = (lines.filter(function (l) { return guessPack(l) && l.length < 120 && !/€/.test(l); })[0] || lines[0] || '').slice(0, 160);
+  var re = /(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2})\s*€|€\s*(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2})/g;
+  lines.forEach(function (l, i) {
+    var m; re.lastIndex = 0;
+    while ((m = re.exec(l)) && o.prices.length < 25) {
+      var v = n((m[1] || m[2]).replace(/\.(?=\d{3})/g, '').replace(',', '.'));
+      if (v) o.prices.push({ v: v, src: 'page', ctx: (l + ' ' + (lines[i + 1] || '')).slice(0, 120) });
+    }
+  });
+  return o;
+}
+
+/* ---------- 设置 */
+function vSet() {
+  var s = S.settings;
+  return '<div class="card" data-obj="settings"><h2>设置</h2><div class="grid">' +
+    '<label class="f">售价的 IVA %（西班牙餐饮一般 10%）<input type="number" data-f="ivaVenta" value="' + esc(s.ivaVenta) + '"></label>' +
+    '<label class="f">建议售价向上取整到 €<select data-f="round">' + [0.01, 0.05, 0.1, 0.5, 1].map(function (v) { return '<option ' + (n(s.round) === v ? 'selected' : '') + '>' + v + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f">利润率低于这个 % 时提醒<input type="number" data-f="warnMargin" value="' + esc(s.warnMargin) + '"></label>' +
+    '<label class="f">新菜品默认利润率 %<input type="number" data-f="margin" value="' + esc(s.margin) + '"></label>' +
+    '<label class="f">成本按什么算<select data-f="conIva"><option value="0" ' + (!s.conIva ? 'selected' : '') + '>不含 IVA 的进价（可以抵扣 IVA）</option><option value="1" ' + (s.conIva ? 'selected' : '') + '>含 IVA 的进价（recargo de equivalencia / 不能抵扣）</option></select></label>' +
+    '</div></div>' +
+    '<div class="card"><h3>杯子大小</h3>' + S.cups.map(function (c, i) {
+      return '<div class="row" style="margin-bottom:6px" data-cup="' + i + '"><input data-cf="name" value="' + esc(c.name) + '"><input type="number" data-cf="ml" value="' + esc(c.ml) + '"> ml <button class="sm danger" data-act="del-cup" data-i="' + i + '">✕</button></div>';
+    }).join('') + '<button data-act="add-cup">+ 加杯子</button></div>' +
+    '<div class="card"><h3>备份</h3><p class="muted small">数据只保存在这个浏览器里。换电脑或清理浏览器前，请先导出备份。</p>' +
+    '<div class="row"><button data-act="export">⬇️ 导出备份</button><label class="btn">⬆️ 导入备份<input type="file" accept=".json" id="imp-file" hidden></label>' +
+    '<button class="danger" data-act="clear-ex">删除所有「例:」示例</button></div></div>';
+}
+
+/* ------------------------------------------------------------------ 事件 */
+function openModal(html) { document.getElementById('modal-box').innerHTML = html; document.getElementById('modal').classList.remove('hidden'); }
+function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+var tt;
+function toast(m) { var e = document.getElementById('toast'); e.textContent = m; e.classList.remove('hidden'); clearTimeout(tt); tt = setTimeout(function () { e.classList.add('hidden'); }, 2500); }
+
+function newRecipe() {
+  var r = { id: uid('r'), name: '新菜品', portions: 1, extra: 0, mode: 'margin', margin: S.settings.margin, mult: S.settings.mult, price: 0, lines: [] };
+  S.recipes.push(r); save(); go('recipes', r.id);
+}
+function newDrink() {
+  var liq = S.items.filter(function (x) { return baseOf(x.unit) === 'ml'; })[0];
+  var d = { id: uid('d'), name: '新酒水', item: liq ? liq.id : '', cupMl: (S.cups[1] || S.cups[0] || { ml: 40 }).ml, merma: 3, extra: 0, extraItem: '', mode: 'margin', margin: S.settings.margin, mult: S.settings.mult, price: 0 };
+  S.drinks.push(d); save(); go('drinks', d.id);
+}
+function newItem(back) {
+  var it = { id: uid('i'), name: '新进货', price: 0, iva: 10, qty: 1, unit: 'kg', url: '', updated: today() };
+  S.items.push(it); save();
+  if (back) { view.returnTo = { tab: view.tab, edit: view.edit }; }
+  go('items', it.id);
+}
+
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('[data-tab],[data-act],[data-open],[data-f][data-v]');
+  if (!t) { if (e.target.id === 'modal') closeModal(); return; }
+  if (t.dataset.tab) { view.returnTo = null; return go(t.dataset.tab); }
+  if (t.dataset.open) { e.preventDefault(); if (t.dataset.open === 'items' && view.edit) view.returnTo = { tab: view.tab, edit: view.edit }; return go(t.dataset.open, t.dataset.id); }
+  if (t.dataset.f && t.dataset.v) { view.editObj[t.dataset.f] = t.dataset.v; save(); return render(); }
+  var a = t.dataset.act, o = view.editObj;
+  switch (a) {
+    case 'back':
+      if (view.returnTo) { var rt = view.returnTo; view.returnTo = null; return go(rt.tab, rt.edit); }
+      return go(view.tab);
+    case 'new-recipe': return newRecipe();
+    case 'new-drink': return newDrink();
+    case 'new-item': return newItem(false);
+    case 'new-item-here': return newItem(true);
+    case 'add-line': o.lines.push({ item: '', qty: 0, unit: 'g' }); save(); return render();
+    case 'add-line-whole': {
+      var it0 = S.items[0];
+      openModal('<h3>整包原料</h3><p class="small muted">选一个进货，按整包的量加进来（比如一整袋 2,5 kg 薯条），然后在上面填「能做几份」。</p>' +
+        '<select id="whole-sel" style="width:100%">' + itemOptions(it0 && it0.id) + '</select><div class="row" style="margin-top:12px"><button class="pri" data-act="whole-ok">加入</button><button data-act="close">取消</button></div>');
+      return;
+    }
+    case 'whole-ok': {
+      var w = item(document.getElementById('whole-sel').value);
+      if (w) { o.lines.push({ item: w.id, qty: n(w.qty), unit: w.unit }); save(); }
+      closeModal(); return render();
+    }
+    case 'del-line': o.lines.splice(+t.dataset.i, 1); save(); return render();
+    case 'cup': o.cupMl = n(t.dataset.ml); save(); return render();
+    case 'dup': {
+      var cp = JSON.parse(JSON.stringify(o)); cp.id = uid(view.tab === 'drinks' ? 'd' : 'r'); cp.name += ' (copia)';
+      (view.tab === 'drinks' ? S.drinks : S.recipes).push(cp); save(); return go(view.tab, cp.id);
+    }
+    case 'del-recipe': if (confirm('删除「' + o.name + '」？')) { S.recipes = S.recipes.filter(function (x) { return x !== o; }); save(); go('recipes'); } return;
+    case 'del-drink': if (confirm('删除「' + o.name + '」？')) { S.drinks = S.drinks.filter(function (x) { return x !== o; }); save(); go('drinks'); } return;
+    case 'del-item': {
+      if (!confirm('删除「' + o.name + '」？用到它的菜品会显示「有原料没设好」。')) return;
+      S.items = S.items.filter(function (x) { return x !== o; }); save(); view.returnTo = null; return go('items');
+    }
+    case 'add-cup': S.cups.push({ name: '杯子', ml: 40 }); save(); return render();
+    case 'del-cup': S.cups.splice(+t.dataset.i, 1); save(); return render();
+    case 'export': {
+      var blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+      var l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'costes-' + today() + '.json'; l.click();
+      setTimeout(function () { URL.revokeObjectURL(l.href); }, 2000); return;
+    }
+    case 'clear-ex': {
+      if (!confirm('删除所有名字以「例:」开头的示例？')) return;
+      var ex = function (x) { return !/^例[:：]/.test(x.name); };
+      S.items = S.items.filter(ex); S.recipes = S.recipes.filter(ex); S.drinks = S.drinks.filter(ex); save(); toast('已删除示例'); return render();
+    }
+    case 'csv': return exportCsv();
+    case 'mk-all': return updateAll(S.items.filter(function (x) { return x.url; }));
+    case 'mk-one': {
+      if (mk.server !== true) { window.open(o.url, '_blank', 'noopener'); toast('已打开 Makro 页面：在那里点书签「📥 Makro→成本」'); return; }
+      toast('读取中…');
+      return serverFetch(o.url).then(function (r) { importDialog(r); }).catch(function (err) { toast('❌ ' + err.message + '，请用书签按钮'); });
+    }
+    case 'mk-url': {
+      var u = document.getElementById('mk-url').value.trim();
+      if (!/^https?:\/\//.test(u)) return toast('请粘贴完整链接');
+      if (mk.server !== true) { window.open(u, '_blank', 'noopener'); toast('已打开页面：在那里点书签「📥 Makro→成本」'); return; }
+      toast('读取中…');
+      return serverFetch(u).then(importDialog).catch(function (err) { toast('❌ ' + err.message); });
+    }
+    case 'mk-paste': {
+      var txt = document.getElementById('mk-paste').value;
+      if (!txt.trim()) return toast('先粘贴内容');
+      return importDialog(parsePasted(txt));
+    }
+    case 'im-pick': document.getElementById('im-price').value = t.dataset.v; return;
+    case 'im-save': return importSave();
+    case 'close': return closeModal();
+  }
+});
+
+document.addEventListener('change', onInput);
+document.addEventListener('input', function (e) { if (e.target.type === 'number' || e.target.tagName === 'INPUT') onInput(e, true); });
+var rt2;
+function onInput(e, soft) {
+  var el = e.target;
+  if (el.id === 'imp-file') return importFile(el.files[0]);
+  if (el.closest('#modal')) return;
+  var obj = view.editObj, f = el.dataset.f;
+  var scope = el.closest('[data-obj]');
+  if (scope && scope.dataset.obj === 'settings') obj = S.settings;
+  if (f && obj) {
+    var v = el.value;
+    if (el.type === 'number' || f === 'iva' || f === 'round') v = v === '' ? '' : n(v);
+    if (f === 'conIva') v = v === '1';
+    obj[f] = v;
+    if (view.tab === 'items' && f !== 'updated' && f !== 'name' && f !== 'url') obj.updated = today();
+  } else if (el.dataset.lf) {
+    var i = +el.closest('[data-line]').dataset.line, ln = view.editObj.lines[i];
+    if (el.dataset.lf === 'qty') ln.qty = n(el.value);
+    else ln[el.dataset.lf] = el.value;
+    if (el.dataset.lf === 'item') { var it = item(el.value); if (it && baseOf(it.unit) !== baseOf(ln.unit)) ln.unit = { g: 'g', ml: 'ml', ud: 'ud' }[baseOf(it.unit)]; }
+  } else if (el.dataset.cf) {
+    var c = S.cups[+el.closest('[data-cup]').dataset.cup];
+    c[el.dataset.cf] = el.dataset.cf === 'ml' ? n(el.value) : el.value;
+  } else return;
+  save();
+  // 打字时不重画（会丢失光标），停一下再重画
+  clearTimeout(rt2);
+  if (soft) rt2 = setTimeout(function () { keepFocus(render); }, 700);
+  else keepFocus(render);
+}
+function keepFocus(fn) {
+  var a = document.activeElement, key = null, pos = null;
+  if (a && a.closest && a.closest('#app')) {
+    key = a.dataset.f ? '[data-f="' + a.dataset.f + '"]' : a.dataset.lf ? '[data-line="' + a.closest('[data-line]').dataset.line + '"] [data-lf="' + a.dataset.lf + '"]' : a.dataset.cf ? '[data-cup="' + a.closest('[data-cup]').dataset.cup + '"] [data-cf="' + a.dataset.cf + '"]' : null;
+    try { pos = a.selectionStart; } catch (e) {}
+  }
+  fn();
+  if (key) { var b = $app.querySelector(key); if (b) { b.focus(); try { if (pos != null) b.setSelectionRange(pos, pos); } catch (e) {} } }
+}
+function importFile(file) {
+  if (!file) return;
+  var r = new FileReader();
+  r.onload = function () {
+    try { var s = JSON.parse(r.result); if (!s.items) throw 0; if (!confirm('导入会替换现在的所有数据，继续？')) return; S = fix(s); save(); toast('已导入 ✓'); go('sum'); }
+    catch (e) { toast('文件不对'); }
+  };
+  r.readAsText(file);
+}
+function exportCsv() {
+  var rows = [['Tipo', 'Nombre', 'Raciones/ml', 'Coste', 'PVP (IVA incl.)', 'Precio sin IVA', 'Beneficio', 'Margen %']];
+  S.recipes.forEach(function (r) { var c = recipeCalc(r); rows.push(['Plato', r.name, r.portions, c.cost, c.pvp, c.net, c.profit, c.margin * 100]); });
+  S.drinks.forEach(function (d) { var c = drinkCalc(d); rows.push(['Bebida', d.name, d.cupMl + ' ml', c.cost, c.pvp, c.net, c.profit, c.margin * 100]); });
+  var csv = '﻿' + rows.map(function (r) {
+    return r.map(function (v) { return typeof v === 'number' ? (Math.round(v * 100) / 100).toString().replace('.', ',') : '"' + String(v).replace(/"/g, '""') + '"'; }).join(';');
+  }).join('\r\n');
+  var l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); l.download = 'costes-' + today() + '.csv'; l.click();
+}
+
+/* ------------------------------------------------------------------ 启动 */
+function readHash() {
+  var m = location.hash.match(/^#mk=(.*)$/);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  try { var o = JSON.parse(decodeURIComponent(m[1])); go('items'); importDialog(o); } catch (e) { toast('书签数据读取失败'); }
+}
+window.addEventListener('hashchange', readHash);
+// 书签每次打开同一个窗口：别的标签页存了数据，这里也要同步
+window.addEventListener('storage', function (e) { if (e.key === KEY) { S = load(); render(); } });
+render();
+readHash();
+checkServer();
+})();
+</script>
+</body>
+</html>

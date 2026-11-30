@@ -126,7 +126,7 @@
         return '<button class="' + (s[0] === sec[0] ? 'on' : '') + '" data-act="sec" data-s="' + s[0] + '">' + t(s[1]) + '</button>';
       }).join('') +
       '<div class="spacer"></div>' + langSwitch() +
-      '<a href="pos.html">' + t('adm.toPos') + '</a><button data-act="logout">⎋ ' + t('tb.logout') + '</button></nav>' +
+      '<a href="costes/">' + t('adm.costes') + '</a><a href="pos.html">' + t('adm.toPos') + '</a><button data-act="logout">⎋ ' + t('tb.logout') + '</button></nav>' +
       '<section class="adm-main"><header class="adm-head"><h1>' + t(sec[1]).replace(/^\S+\s/, '') + '</h1>' + (body.head || '') + '</header>' +
       '<div class="adm-body">' + body.html + '</div></section></div>';
   }

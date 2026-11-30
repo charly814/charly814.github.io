@@ -359,6 +359,7 @@
     'adm.loginTitle': ['Acceso de administrador', 'Administrator login', '管理员登录'],
     'adm.loginHelp': ['Solo los usuarios administradores pueden entrar.', 'Only administrator users can sign in.', '只有管理员可以登录。'],
     'adm.toPos': ['← Volver al TPV', '← Back to POS', '← 返回收银台'],
+    'adm.costes': ['💰 Costes y márgenes', '💰 Costs & margins', '💰 成本利润'],
     'adm.nav.panel': ['📊 Resumen e informes', '📊 Overview & reports', '📊 营业报表'],
     'adm.nav.products': ['🍽️ Productos', '🍽️ Products', '🍽️ 商品'],
     'adm.nav.cats': ['🗂️ Categorías', '🗂️ Categories', '🗂️ 分类'],

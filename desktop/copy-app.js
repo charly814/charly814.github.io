@@ -7,7 +7,7 @@ const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(__dirname, 'app');
 const FILES = ['pos.html', 'admin.html', 'pedir.html', 'qr.html', 'index.html', 'buffet.html', 'buffet-mesa.html', 'cocina.html',
   'demo-hamburguesa.html', 'manifest.webmanifest', 'icon.svg', 'sw.js', 'TPV-LEEME.md'];
-const DIRS = ['css', 'js'];
+const DIRS = ['css', 'js', 'costes'];
 
 function copyDir(src, dst) {
   fs.mkdirSync(dst, { recursive: true });

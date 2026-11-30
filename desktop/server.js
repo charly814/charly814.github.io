@@ -229,6 +229,7 @@ function createServer(opts) {
   function serveFile(req, res, url) {
     let p = decodeURIComponent(url.pathname);
     if (p === '/') { res.writeHead(302, { Location: '/pos.html' }); return res.end(); }
+    if (p.endsWith('/')) p += 'index.html';
     // configuración: la base de datos es este mismo servidor
     if (p === '/config.js') {
       res.writeHead(200, { 'Content-Type': TYPES['.js'], 'Cache-Control': 'no-store' });
@@ -265,9 +266,39 @@ function createServer(opts) {
       const local = /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress || '');
       return json(res, local ? 200 : 403, local ? { port: port, key: key, ips: lanAddresses(), dataDir: dataDir } : { error: 'local only' });
     }
+    if (url.pathname === '/__platet/makro') return makroFetch(res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
     serveFile(req, res, url);
   });
+
+  // Precios de Makro para costes/: el navegador no puede leer makro.es (CORS), este ordenador sí.
+  // Solo páginas de makro.es, solo lectura, máx. 4 MB.
+  function makroHost(h) { return h === 'makro.es' || h.endsWith('.makro.es'); }
+  async function makroFetch(res, url) {
+    if (url.searchParams.get('ping')) return json(res, 200, { ok: true });
+    let target;
+    try { target = new URL(url.searchParams.get('url') || ''); } catch (e) { return json(res, 400, { ok: false, error: 'URL no válida' }); }
+    if (target.protocol !== 'https:' || !makroHost(target.hostname)) return json(res, 400, { ok: false, error: 'Solo enlaces de makro.es' });
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+    try {
+      const r = await fetch(target.href, {
+        signal: ctrl.signal, redirect: 'follow',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml', 'Accept-Language': 'es-ES,es;q=0.9'
+        }
+      });
+      const finalUrl = new URL(r.url || target.href);
+      if (!makroHost(finalUrl.hostname)) return json(res, 400, { ok: false, error: 'Redirige fuera de makro.es' });
+      if (!r.ok) return json(res, 200, { ok: false, error: 'Makro respondió ' + r.status });
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (buf.length > 4 * 1024 * 1024) return json(res, 200, { ok: false, error: 'Página demasiado grande' });
+      return json(res, 200, { ok: true, url: finalUrl.href, html: buf.toString('utf8') });
+    } catch (e) {
+      return json(res, 200, { ok: false, error: e.name === 'AbortError' ? 'Makro no responde' : e.message });
+    } finally { clearTimeout(timer); }
+  }
 
   function pairPage() {
     const links = lanAddresses().map((ip) => 'http://' + ip + ':' + port + '/pos.html#k=' + key);
