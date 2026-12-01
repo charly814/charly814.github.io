@@ -864,8 +864,15 @@
       var list = (deskPrinters || []).slice();
       if (d.printer && list.map(function (x) { return x.name; }).indexOf(d.printer) < 0) list.unshift({ name: d.printer });
       return '<div class="field"><label>' + t('dev.winPrinter') + '</label><select data-dev="' + which + '.printer">' +
-        (d.mode === 'browser' ? '<option value="">' + t('dev.winDefault') + '</option>' : '<option value="">—</option>') +
+        '<option value="">' + t('dev.winDefault') + '</option>' +
         list.map(function (x) { return '<option value="' + esc(x.name) + '"' + (d.printer === x.name ? ' selected' : '') + '>' + esc(x.name) + (x.isDefault ? ' ★' : '') + '</option>'; }).join('') + '</select></div>';
+    }
+    // página de códigos ESC/POS (tildes, ñ y €)
+    function cpSel(which, d) {
+      return '<div class="field"><label>' + t('dev.cp') + '</label><select data-dev="' + which + '.cp">' +
+        [['cp858', 'PC858 · Epson (€)'], ['cp1252', 'Windows-1252 · Xprinter / chinas (€)'], ['cp850', 'PC850 (sin €)'], ['cp437', 'PC437 (sin tildes)']].map(function (o) {
+          return '<option value="' + o[0] + '"' + ((d.cp || 'cp858') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+        }).join('') + '</select></div>';
     }
     function block(which) {
       var d = c[which];
@@ -878,9 +885,9 @@
           '<div class="field"><label>' + t('dev.width') + '</label><select data-dev="' + which + '.width"><option value="48"' + (+d.width === 48 ? ' selected' : '') + '>80 mm</option><option value="32"' + (+d.width === 32 ? ' selected' : '') + '>58 mm</option></select></div></div>' +
           '<label><input type="checkbox" data-dev="' + which + '.https"' + (d.https ? ' checked' : '') + '> ' + t('dev.https') + '</label>' : '') +
         (window.platetDesktop && (d.mode === 'desktop' || d.mode === 'browser') ? '<div class="form-grid">' + printerSel(which, d) +
-          (d.mode === 'desktop' ? '<div class="field"><label>' + t('dev.width') + '</label><select data-dev="' + which + '.width"><option value="48"' + (+d.width === 48 ? ' selected' : '') + '>80 mm</option><option value="32"' + (+d.width === 32 ? ' selected' : '') + '>58 mm</option></select></div>' : '') + '</div>' +
-          (d.mode === 'desktop' ? '<p class="muted">' + t('dev.deskHelp') + '</p>' : '') : '') +
-        (d.mode === 'serial' ? '<div class="form-grid"><div class="field"><label>' + t('dev.width') + '</label><select data-dev="' + which + '.width"><option value="48"' + (+d.width === 48 ? ' selected' : '') + '>80 mm</option><option value="32"' + (+d.width === 32 ? ' selected' : '') + '>58 mm</option></select></div></div>' +
+          (d.mode === 'desktop' ? '<div class="field"><label>' + t('dev.width') + '</label><select data-dev="' + which + '.width"><option value="48"' + (+d.width === 48 ? ' selected' : '') + '>80 mm</option><option value="32"' + (+d.width === 32 ? ' selected' : '') + '>58 mm</option></select></div>' + cpSel(which, d) : '') + '</div>' +
+          (d.mode === 'desktop' ? '<p class="muted">' + t('dev.deskHelp') + '</p><p class="muted">' + t('dev.cpHelp') + '</p>' : '<p class="warn-txt">' + t('dev.textOnly') + '</p>') : '') +
+        (d.mode === 'serial' ? '<div class="form-grid"><div class="field"><label>' + t('dev.width') + '</label><select data-dev="' + which + '.width"><option value="48"' + (+d.width === 48 ? ' selected' : '') + '>80 mm</option><option value="32"' + (+d.width === 32 ? ' selected' : '') + '>58 mm</option></select></div>' + cpSel(which, d) + '</div>' +
           (Devices.hasSerial ? '<button class="btn" data-act="dev-connect">' + t('dev.connect') + '</button>' : '<p class="warn">' + t('dev.noSerial') + '</p>') : '') +
         '</div>';
     }
@@ -1110,6 +1117,7 @@
       var c = Devices.cfg(), path = el.dataset.dev.split('.');
       var v = el.type === 'checkbox' ? el.checked : el.value;
       if (path.length === 1) c[path[0]] = v; else c[path[0]][path[1]] = path[1] === 'width' ? Number(v) : v;
+      if (path[1] === 'mode') c[path[0]].chosen = true;
       Devices.save(c);
       render();
     }

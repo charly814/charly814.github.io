@@ -148,7 +148,16 @@ ipcMain.handle('print-page', (e, o) => new Promise((resolve, reject) => {
   if (o && o.printer) opt.deviceName = o.printer;
   e.sender.print(opt, (ok, why) => (ok ? resolve(true) : reject(new Error(why || 'print'))));
 }));
-ipcMain.handle('raw', (e, printer, bytes) => rawPrint(String(printer || ''), bytes || []));
+// sin nombre: la impresora predeterminada de Windows
+ipcMain.handle('raw', async (e, printer, bytes) => {
+  let name = String(printer || '');
+  if (!name) {
+    const def = (await printers(e.sender)).find((p) => p.isDefault);
+    if (!def) throw new Error('no-printer');
+    name = def.name;
+  }
+  return rawPrint(name, bytes || []);
+});
 ipcMain.handle('show-pair', () => { showPair(); return true; });
 ipcMain.handle('info', () => ({ version: app.getVersion(), port: srv.port, urls: srv.urls(), dataDir: srv.dataDir, backupDir: cfg.backupDir }));
 

@@ -26,20 +26,27 @@
   'use strict';
 
   var KEY = 'platet-devices';
+  // cp: página de códigos de la térmica (las marcas las numeran distinto; si salen
+  //     letras raras en é, ñ o €, se cambia aquí)
   var DEFAULT = {
-    receipt: { mode: 'browser', ip: '', https: true, width: 48, printer: '' },
-    kitchen: { mode: 'same', ip: '', https: true, width: 48, printer: '' },
+    receipt: { mode: 'browser', ip: '', https: true, width: 48, printer: '', cp: 'cp858' },
+    kitchen: { mode: 'same', ip: '', https: true, width: 48, printer: '', cp: 'cp858' },
     drawerOnCash: true
   };
 
   function cfg() {
     var c = {};
     try { c = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* ignorar */ }
-    return {
+    var out = {
       receipt: Object.assign({}, DEFAULT.receipt, c.receipt),
       kitchen: Object.assign({}, DEFAULT.kitchen, c.kitchen),
       drawerOnCash: c.drawerOnCash == null ? DEFAULT.drawerOnCash : !!c.drawerOnCash
     };
+    // En la app de Windows, mientras no se elija otra cosa, ESC/POS directo: con el
+    // driver «Generic / Text Only» (el de muchos TPV) imprimir como página sale sin
+    // columnas y con las tildes y el € cambiados.
+    if (window.platetDesktop && !out.receipt.chosen && out.receipt.mode === 'browser') out.receipt.mode = 'desktop';
+    return out;
   }
   function save(c) { localStorage.setItem(KEY, JSON.stringify(c)); }
   function target(name) {
@@ -83,10 +90,10 @@
     if (window.platetDesktop) return new Promise(function (r) { setTimeout(r, 50); }).then(function () { return window.platetDesktop.printPage({ printer: (t && t.printer) || '' }); });
     return new Promise(function (resolve) { setTimeout(function () { window.print(); resolve(); }, 50); });
   }
+  // sin impresora elegida: la predeterminada de Windows
   function sendDesktop(t, bytes) {
     if (!window.platetDesktop) return Promise.reject(new Error('no-desktop'));
-    if (!t.printer) return Promise.reject(new Error('no-printer'));
-    return window.platetDesktop.raw(t.printer, Array.prototype.slice.call(bytes));
+    return window.platetDesktop.raw(t.printer || '', Array.prototype.slice.call(bytes));
   }
 
   // ---------------------------------------------------------------- maquetación en columnas
@@ -147,12 +154,20 @@
     'Ö': 0x99, 'Ü': 0x9A, 'á': 0xA0, 'í': 0xA1, 'ó': 0xA2, 'ú': 0xA3, 'ñ': 0xA4, 'Ñ': 0xA5, 'ª': 0xA6, 'º': 0xA7,
     '¿': 0xA8, '¡': 0xAD, 'Á': 0xB5, 'Â': 0xB6, 'À': 0xB7, '€': 0xD5, 'Í': 0xD6, 'Ó': 0xE0, 'Ú': 0xE9, '·': 0xFA
   };
-  function encode(s) {
+  // Windows-1252: los mismos números que Unicode para el latín (é = 0xE9) y € = 0x80
+  var CP1252X = { '€': 0x80, '‚': 0x82, '„': 0x84, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '–': 0x96, '—': 0x97 };
+  // ESC t n de cada página. cp850 y cp437 no tienen €: se escribe «EUR».
+  var CODEPAGES = { cp858: 19, cp850: 2, cp1252: 16, cp437: 0 };
+  function encode(s, cp) {
     var out = [];
+    cp = CODEPAGES[cp] != null ? cp : 'cp858';
     String(s).split('').forEach(function (ch) {
       var c = ch.charCodeAt(0);
       if (c < 128) out.push(c);
-      else if (CP858[ch] != null) out.push(CP858[ch]);
+      else if (cp === 'cp1252' && c >= 0xA0 && c <= 0xFF) out.push(c);
+      else if (cp === 'cp1252' && CP1252X[ch] != null) out.push(CP1252X[ch]);
+      else if (ch === '€' && cp !== 'cp858') out.push(0x45, 0x55, 0x52);
+      else if (cp !== 'cp1252' && CP858[ch] != null && !(cp === 'cp437' && CP858[ch] > 0xA8)) out.push(CP858[ch]);
       else {
         var plain = ch.normalize('NFD').replace(/[̀-ͯ]/g, '');
         out.push(plain.length === 1 && plain.charCodeAt(0) < 128 ? plain.charCodeAt(0) : 0x3F);
@@ -164,7 +179,8 @@
   var ESC = 0x1B, GS = 0x1D;
   var DRAWER = [ESC, 0x70, 0x00, 0x19, 0xFA];             // pulso al pin 2 del cajón
   function escpos(doc, W, opts) {
-    var b = [ESC, 0x40, ESC, 0x74, 19];                   // inicializar + PC858
+    var cp = (opts && opts.cp) || 'cp858';
+    var b = [ESC, 0x40, ESC, 0x74, CODEPAGES[cp] != null ? CODEPAGES[cp] : 19];   // inicializar + página de códigos
     layout(doc, W).forEach(function (l) {
       if (l.img) {
         // GS v 0: imagen de bits (1 = negro), ancho en bytes y alto en puntos
@@ -177,7 +193,7 @@
       b.push(ESC, 0x61, l.a === 'center' ? 1 : 0);
       b.push(ESC, 0x45, l.b ? 1 : 0);
       b.push(GS, 0x21, (l.dw ? 0x10 : 0) | (l.dh ? 0x01 : 0));
-      b = b.concat(encode(l.s.replace(/\s+$/, '')), [0x0A]);
+      b = b.concat(encode(l.s.replace(/\s+$/, ''), cp), [0x0A]);
     });
     b.push(GS, 0x21, 0, ESC, 0x45, 0, ESC, 0x61, 0);
     b.push(ESC, 0x64, 4);                                 // avanzar 4 líneas
@@ -305,8 +321,9 @@
     var t = target(which || 'receipt');
     var W = Number(t.width) || 48;
     if (t.mode === 'epos') return prepare(doc, W).then(function (d) { return sendEpos(t, eposXml(d, W, opts)); });
-    if (t.mode === 'serial') return prepare(doc, W).then(function (d) { return sendSerial(escpos(d, W, opts)); });
-    if (t.mode === 'desktop') return prepare(doc, W).then(function (d) { return sendDesktop(t, escpos(d, W, opts)); });
+    var eo = Object.assign({ cp: t.cp }, opts);
+    if (t.mode === 'serial') return prepare(doc, W).then(function (d) { return sendSerial(escpos(d, W, eo)); });
+    if (t.mode === 'desktop') return prepare(doc, W).then(function (d) { return sendDesktop(t, escpos(d, W, eo)); });
     return printBrowser(doc, t, opts);
   }
 
@@ -331,6 +348,7 @@
     // para pruebas
     _layout: layout,
     _escpos: escpos,
+    _encode: encode,
     _prepare: prepare,
     _eposXml: eposXml
   };
